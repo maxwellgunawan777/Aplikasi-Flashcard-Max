@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kartu Pintar Anak v2.0</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Varela+Round&display=swap" rel="stylesheet">
+    <!-- Confetti Library untuk efek Hore -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Varela Round', sans-serif;
+            background-color: #FFFBEB;
+            touch-action: manipulation;
+            overflow: hidden;
+            user-select: none;
+            transition: background-color 0.5s ease; /* Efek transisi warna */
+        }
+        .font-lucu { font-family: 'Fredoka One', cursive; }
+        .btn-press:active { transform: scale(0.95); }
+        .emoji-bounce { animation: bounce 1s infinite; }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(-5%); }
+            50% { transform: translateY(0); }
+        }
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        /* Animasi Jawaban Benar */
+        .correct-anim { 
+            animation: popSuccess 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            background-color: #86efac !important; 
+            border-color: #22c55e !important;
+            color: #14532d !important;
+        }
+        /* Animasi Jawaban Salah */
+        .wrong-anim { 
+            animation: shakeError 0.4s ease-in-out; 
+            background-color: #fca5a5 !important; 
+            border-color: #ef4444 !important;
+            opacity: 0.7;
+        }
+        
+        @keyframes popSuccess { 
+            0% { transform: scale(1); } 
+            50% { transform: scale(1.15); } 
+            100% { transform: scale(1); } 
+        }
+        @keyframes shakeError { 
+            0%, 100% { transform: translateX(0); } 
+            25% { transform: translateX(-8px); } 
+            75% { transform: translateX(8px); } 
+        }
+
+        /* Bintang Animasi */
+        .star-pop { animation: starPop 0.5s ease-out forwards; }
+        @keyframes starPop {
+            0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+            80% { transform: scale(1.2) rotate(20deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col bg-[#fff8e1]" id="main-body">
+
+    <!-- HEADER -->
+    <header class="px-4 py-3 bg-white/80 backdrop-blur-md text-center shadow-sm rounded-b-3xl z-20 border-b-4 border-slate-200 flex justify-between items-center relative transition-colors duration-500" id="app-header">
+        
+        <!-- Score Badge (Hanya muncul saat kuis) -->
+        <div id="score-badge" class="hidden items-center gap-1 bg-yellow-100 px-3 py-1 rounded-full border-2 border-yellow-400">
+            <span class="text-xl">⭐</span>
+            <span id="score-count" class="font-bold text-yellow-600 font-lucu text-lg">0</span>
+        </div>
+        <div id="header-spacer" class="w-12 block"></div> <!-- Spacer saat score hidden -->
+
+        <h1 class="text-xl text-slate-700 font-lucu tracking-wider drop-shadow-sm" id="app-title">DUNIA BELAJAR</h1>
+        
+        <!-- LANGUAGE TOGGLE -->
+        <button onclick="toggleLanguage()" class="btn-press bg-white border-2 border-slate-200 rounded-full px-2 py-1 flex items-center gap-1 shadow-sm">
+            <span id="lang-flag" class="text-xl">🇮🇩</span>
+            <span id="lang-text" class="text-xs font-bold text-slate-600">ID</span>
+        </button>
+    </header>
+
+    <!-- MAIN AREA -->
+    <main id="app-container" class="flex-grow flex flex-col items-center justify-center p-4 relative w-full max-w-md mx-auto overflow-y-auto no-scrollbar">
+        
+        <!-- MENU KATEGORI -->
+        <div id="menu-screen" class="w-full grid grid-cols-2 gap-3 fade-in pb-20 content-center">
+            <!-- Menu Item Template -->
+            <button onclick="startGame('hewan')" class="btn-press bg-white p-3 rounded-3xl shadow-lg border-b-8 border-orange-200 flex flex-col items-center gap-1 active:border-b-0 active:translate-y-2 transition-all group">
+                <span class="text-5xl filter drop-shadow-sm group-hover:scale-110 transition-transform">🦁</span>
+                <span class="text-lg font-bold text-orange-500 font-lucu cat-label-hewan">HEWAN</span>
+            </button>
+            <button onclick="startGame('buah')" class="btn-press bg-white p-3 rounded-3xl shadow-lg border-b-8 border-green-200 flex flex-col items-center gap-1 active:border-b-0 active:translate-y-2 transition-all group">
+                <span class="text-5xl filter drop-shadow-sm group-hover:scale-110 transition-transform">🍎</span>
+                <span class="text-lg font-bold text-green-500 font-lucu cat-label-buah">BUAH</span>
+            </button>
+            <button onclick="startGame('transport')" class="btn-press bg-white p-3 rounded-3xl shadow-lg border-b-8 border-blue-200 flex flex-col items-center gap-1 active:border-b-0 active:translate-y-2 transition-all group">
+                <span class="text-5xl filter drop-shadow-sm group-hover:scale-110 transition-transform">🚗</span>
+                <span class="text-lg font-bold text-blue-500 font-lucu cat-label-transport">KENDARAAN</span>
+            </button>
+            <button onclick="startGame('benda')" class="btn-press bg-white p-3 rounded-3xl shadow-lg border-b-8 border-purple-200 flex flex-col items-center gap-1 active:border-b-0 active:translate-y-2 transition-all group">
+                <span class="text-5xl filter drop-shadow-sm group-hover:scale-110 transition-transform">🧸</span>
+                <span class="text-lg font-bold text-purple-500 font-lucu cat-label-benda">BENDA</span>
+            </button>
+            <button onclick="startGame('angka')" class="btn-press bg-white p-3 rounded-3xl shadow-lg border-b-8 border-red-200 flex flex-col items-center gap-1 active:border-b-0 active:translate-y-2 transition-all group">
+                <span class="text-5xl filter drop-shadow-sm group-hover:scale-110 transition-transform">1️⃣</span>
+                <span class="text-lg font-bold text-red-500 font-lucu cat-label-angka">ANGKA</span>
+            </button>
+            <button onclick="startGame('warna')" class="btn-press bg-white p-3 rounded-3xl shadow-lg border-b-8 border-pink-200 flex flex-col items-center gap-1 active:border-b-0 active:translate-y-2 transition-all group">
+                <span class="text-5xl filter drop-shadow-sm group-hover:scale-110 transition-transform">🎨</span>
+                <span class="text-lg font-bold text-pink-500 font-lucu cat-label-warna">WARNA</span>
+            </button>
+            
+            <!-- MENU KUIS (Special Style) -->
+            <button onclick="startQuiz()" class="col-span-2 btn-press bg-gradient-to-r from-yellow-300 to-orange-400 p-4 rounded-3xl shadow-lg border-b-8 border-orange-500 flex flex-row items-center justify-center gap-3 active:border-b-0 active:translate-y-2 transition-all mt-2 hover:brightness-105">
+                <span class="text-5xl filter drop-shadow-sm animate-pulse">🎮</span>
+                <div class="flex flex-col items-start">
+                    <span class="text-2xl font-bold text-white font-lucu tracking-wide shadow-black drop-shadow-md" id="quiz-label">LATIHAN SOAL</span>
+                    <span class="text-xs text-white/90 font-bold bg-black/10 px-2 py-0.5 rounded-full" id="quiz-desc">Tebak Gambar & Kata</span>
+                </div>
+            </button>
+        </div>
+
+        <!-- LAYAR KARTU BELAJAR -->
+        <div id="game-screen" class="hidden w-full h-full flex-col items-center justify-between py-2 fade-in">
+            <div onclick="speakCurrentWord()" class="btn-press bg-white w-full aspect-square max-h-[55vh] rounded-[2.5rem] shadow-2xl border-4 border-white flex flex-col items-center justify-center relative overflow-hidden cursor-pointer transition-transform duration-200 hover:scale-[1.02] active:scale-95 ring-4 ring-black/5">
+                <div id="card-bg" class="absolute top-0 left-0 w-full h-full bg-blue-50 opacity-50 transition-colors duration-500"></div>
+                <div id="card-emoji" class="text-[8rem] sm:text-[10rem] leading-none z-10 filter drop-shadow-xl transition-all duration-300 select-none">🦁</div>
+                <div id="card-text" class="text-3xl sm:text-4xl mt-4 font-lucu text-slate-700 z-10 uppercase tracking-widest drop-shadow-sm select-none text-center px-2">SINGA</div>
+                <div id="tap-hint" class="absolute bottom-4 text-slate-400 text-xs sm:text-sm font-bold animate-pulse bg-white/90 px-3 py-1 rounded-full shadow-sm backdrop-blur-sm">🔊 Tekan Gambar</div>
+            </div>
+
+            <div class="flex justify-between items-center w-full px-2 gap-3 mt-auto mb-4">
+                <button onclick="prevCard()" class="btn-press w-16 h-16 bg-white border-2 border-slate-100 rounded-2xl shadow-[0_4px_0_rgb(203,213,225)] flex items-center justify-center text-3xl active:shadow-none active:translate-y-1 transition-all hover:bg-slate-50">⬅️</button>
+                <button onclick="backToMenu()" class="btn-press px-6 h-16 bg-white border-2 border-slate-100 rounded-2xl shadow-[0_4px_0_rgb(203,213,225)] flex items-center justify-center text-slate-500 font-bold font-lucu text-lg active:shadow-none active:translate-y-1 transition-all flex-grow mx-2 hover:bg-slate-50 hover:text-slate-700">🏠 MENU</button>
+                <button onclick="nextCard()" class="btn-press w-16 h-16 bg-white border-2 border-slate-100 rounded-2xl shadow-[0_4px_0_rgb(203,213,225)] flex items-center justify-center text-3xl active:shadow-none active:translate-y-1 transition-all hover:bg-slate-50">➡️</button>
+            </div>
+        </div>
+
+        <!-- LAYAR KUIS -->
+        <div id="quiz-screen" class="hidden w-full h-full flex-col items-center pt-2 fade-in">
+            <!-- Progress Bar -->
+            <div class="w-full bg-black/10 h-2 rounded-full mb-4 overflow-hidden">
+                <div id="quiz-progress" class="bg-green-500 h-full w-0 transition-all duration-500 rounded-full"></div>
+            </div>
+
+            <!-- Soal Area -->
+            <div class="w-full bg-white/90 backdrop-blur-sm rounded-[2rem] shadow-lg p-6 mb-4 flex flex-col items-center justify-center border-4 border-white relative min-h-[180px] transition-transform hover:scale-[1.01]">
+                <span class="absolute top-3 left-1/2 -translate-x-1/2 text-[10px] font-bold text-white bg-slate-400 px-3 py-1 rounded-full uppercase tracking-widest">Pertanyaan</span>
+                <div id="quiz-question-content" class="text-center mt-2"></div>
+                <button onclick="repeatQuestionSound()" class="absolute bottom-3 right-3 bg-blue-100 text-blue-600 p-3 rounded-full text-lg hover:bg-blue-200 shadow-sm active:scale-90 transition-transform">🔊</button>
+            </div>
+
+            <!-- Pilihan Jawaban (Grid 2x2) -->
+            <div id="quiz-options" class="w-full grid grid-cols-2 gap-3 flex-grow content-start"></div>
+
+            <!-- Tombol Keluar -->
+            <button onclick="backToMenu()" class="mt-auto mb-4 bg-white/50 text-slate-500 font-bold px-6 py-2 rounded-full text-xs hover:bg-white hover:text-red-500 transition-colors">Keluar Latihan</button>
+        </div>
+
+    </main>
+
+    <!-- SOUND EFFECT PRELOAD (Hidden) -->
+    <div class="hidden">
+        <!-- Kita akan gunakan SpeechSynthesis untuk feedback, lebih ringan -->
+    </div>
+
+    <script>
+        // --- DATABASE BESAR ---
+        const database = {
+            hewan: [
+                { e: '🦁', id: 'Singa', en: 'Lion' }, { e: '🐱', id: 'Kucing', en: 'Cat' }, { e: '🐶', id: 'Anjing', en: 'Dog' }, { e: '🐘', id: 'Gajah', en: 'Elephant' }, { e: '🐮', id: 'Sapi', en: 'Cow' },
+                { e: '🐔', id: 'Ayam', en: 'Chicken' }, { e: '🦆', id: 'Bebek', en: 'Duck' }, { e: '🐵', id: 'Monyet', en: 'Monkey' }, { e: '🐟', id: 'Ikan', en: 'Fish' }, { e: '🦋', id: 'Kupu-kupu', en: 'Butterfly' },
+                { e: '🐯', id: 'Harimau', en: 'Tiger' }, { e: '🦒', id: 'Jerapah', en: 'Giraffe' }, { e: '🦓', id: 'Zebra', en: 'Zebra' }, { e: '🐴', id: 'Kuda', en: 'Horse' }, { e: '🐑', id: 'Domba', en: 'Sheep' },
+                { e: '🐷', id: 'Babi', en: 'Pig' }, { e: '🐰', id: 'Kelinci', en: 'Rabbit' }, { e: '🐍', id: 'Ular', en: 'Snake' }, { e: '🐦', id: 'Burung', en: 'Bird' }, { e: '🐢', id: 'Kura-kura', en: 'Turtle' }
+            ],
+            buah: [
+                { e: '🍎', id: 'Apel', en: 'Apple' }, { e: '🍌', id: 'Pisang', en: 'Banana' }, { e: '🍇', id: 'Anggur', en: 'Grape' }, { e: '🍉', id: 'Semangka', en: 'Watermelon' }, { e: '🍓', id: 'Stroberi', en: 'Strawberry' },
+                { e: '🍊', id: 'Jeruk', en: 'Orange' }, { e: '🍍', id: 'Nanas', en: 'Pineapple' }, { e: '🥭', id: 'Mangga', en: 'Mango' }, { e: '🥑', id: 'Alpukat', en: 'Avocado' }, { e: '🍒', id: 'Ceri', en: 'Cherry' },
+                { e: '🍋', id: 'Lemon', en: 'Lemon' }, { e: '🌽', id: 'Jagung', en: 'Corn' }, { e: '🥕', id: 'Wortel', en: 'Carrot' }, { e: '🥦', id: 'Brokoli', en: 'Broccoli' }, { e: '🌶️', id: 'Cabai', en: 'Chili' }
+            ],
+            transport: [
+                { e: '🚗', id: 'Mobil', en: 'Car' }, { e: '🚌', id: 'Bis', en: 'Bus' }, { e: '🚑', id: 'Ambulan', en: 'Ambulance' }, { e: '🚒', id: 'Pemadam', en: 'Fire Truck' }, { e: '🚓', id: 'Polisi', en: 'Police Car' },
+                { e: '🚲', id: 'Sepeda', en: 'Bicycle' }, { e: '✈️', id: 'Pesawat', en: 'Airplane' }, { e: '🚁', id: 'Helikopter', en: 'Helicopter' }, { e: '🚂', id: 'Kereta', en: 'Train' }, { e: '🚢', id: 'Kapal', en: 'Ship' }
+            ],
+            benda: [
+                { e: '🎈', id: 'Balon', en: 'Balloon' }, { e: '⚽', id: 'Bola', en: 'Ball' }, { e: '🧸', id: 'Boneka', en: 'Teddy Bear' }, { e: '📚', id: 'Buku', en: 'Book' }, { e: '✏️', id: 'Pensil', en: 'Pencil' },
+                { e: '🎒', id: 'Tas', en: 'Bag' }, { e: '👓', id: 'Kacamata', en: 'Glasses' }, { e: '☂️', id: 'Payung', en: 'Umbrella' }, { e: '⌚', id: 'Jam', en: 'Watch' }, { e: '📱', id: 'HP', en: 'Phone' }
+            ],
+            angka: [
+                { e: '0️⃣', id: 'Nol', en: 'Zero' }, { e: '1️⃣', id: 'Satu', en: 'One' }, { e: '2️⃣', id: 'Dua', en: 'Two' }, { e: '3️⃣', id: 'Tiga', en: 'Three' }, { e: '4️⃣', id: 'Empat', en: 'Four' },
+                { e: '5️⃣', id: 'Lima', en: 'Five' }, { e: '6️⃣', id: 'Enam', en: 'Six' }, { e: '7️⃣', id: 'Tujuh', en: 'Seven' }, { e: '8️⃣', id: 'Delapan', en: 'Eight' }, { e: '9️⃣', id: 'Sembilan', en: 'Nine' },
+                { e: '🔟', id: 'Sepuluh', en: 'Ten' }
+            ],
+            warna: [
+                { e: '🔴', id: 'Merah', en: 'Red' }, { e: '🟠', id: 'Oranye', en: 'Orange' }, { e: '🟡', id: 'Kuning', en: 'Yellow' }, { e: '🟢', id: 'Hijau', en: 'Green' }, { e: '🔵', id: 'Biru', en: 'Blue' },
+                { e: '🟣', id: 'Ungu', en: 'Purple' }, { e: '⚫', id: 'Hitam', en: 'Black' }, { e: '⚪', id: 'Putih', en: 'White' }, { e: '🩷', id: 'Merah Muda', en: 'Pink' }
+            ]
+        };
+
+        const allItems = [...database.hewan, ...database.buah, ...database.transport, ...database.benda, ...database.angka, ...database.warna];
+        const categoryColors = {
+            hewan: '#FFF7ED', // Orange
+            buah: '#F0FDF4', // Green
+            transport: '#EFF6FF', // Blue
+            benda: '#FAF5FF', // Purple
+            angka: '#FEF2F2', // Red
+            warna: '#FDF2F8', // Pink
+            quiz: '#F0F9FF' // Sky
+        };
+
+        let currentCategory = [];
+        let currentIndex = 0;
+        let currentLang = 'id';
+        let score = 0;
+        let totalQuestions = 0;
+        let quizTarget = null;
+        let synth = window.speechSynthesis;
+        let voiceIndo = null;
+        let voiceEng = null;
+
+        // --- INIT ---
+        function initVoice() {
+            let voices = synth.getVoices();
+            voiceIndo = voices.find(v => v.lang.includes('id-ID') || v.lang.includes('ind'));
+            voiceEng = voices.find(v => v.lang.includes('en-US') || v.lang.includes('en-GB'));
+        }
+        initVoice();
+        if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = initVoice;
+
+        function speak(text, pitch = 1.1) {
+            synth.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            if(currentLang === 'id' && voiceIndo) u.voice = voiceIndo;
+            if(currentLang === 'en' && voiceEng) u.voice = voiceEng;
+            u.lang = currentLang === 'id' ? 'id-ID' : 'en-US';
+            u.rate = 0.9; u.pitch = pitch;
+            synth.speak(u);
+        }
+
+        // --- UI HELPERS ---
+        function setBackground(category) {
+            const color = categoryColors[category] || '#FFFBEB';
+            document.body.style.backgroundColor = color;
+            
+            // Change header color slightly darker than body
+            const header = document.getElementById('app-header');
+            if(category === 'quiz') {
+                header.className = header.className.replace(/bg-\w+-\d+/, 'bg-blue-400').replace(/border-\w+-\d+/, 'border-blue-500');
+            } else if (category === 'menu') {
+                header.className = header.className.replace(/bg-\w+-\d+/, 'bg-yellow-400').replace(/border-\w+-\d+/, 'border-yellow-500');
+            }
+        }
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'id' ? 'en' : 'id';
+            const isId = currentLang === 'id';
+            document.getElementById('lang-flag').textContent = isId ? '🇮🇩' : '🇬🇧';
+            document.getElementById('lang-text').textContent = isId ? 'ID' : 'EN';
+            document.getElementById('app-title').textContent = isId ? 'DUNIA BELAJAR' : 'LEARNING WORLD';
+            document.getElementById('tap-hint').textContent = isId ? '🔊 Tekan Gambar' : '🔊 Tap Image';
+            document.getElementById('quiz-label').textContent = isId ? 'LATIHAN SOAL' : 'QUIZ GAME';
+            document.getElementById('quiz-desc').textContent = isId ? 'Tebak Gambar & Kata' : 'Guess Picture & Word';
+            
+            const map = { hewan: { id: 'HEWAN', en: 'ANIMALS' }, buah: { id: 'BUAH', en: 'FRUITS' }, transport: { id: 'KENDARAAN', en: 'VEHICLES' }, benda: { id: 'BENDA', en: 'OBJECTS' }, angka: { id: 'ANGKA', en: 'NUMBERS' }, warna: { id: 'WARNA', en: 'COLORS' } };
+            for (const [k, v] of Object.entries(map)) { const el = document.querySelector(`.cat-label-${k}`); if(el) el.textContent = v[currentLang]; }
+            
+            if (!document.getElementById('game-screen').classList.contains('hidden')) renderCard(false);
+            if (!document.getElementById('quiz-screen').classList.contains('hidden')) {
+                 // Refresh quiz question text immediately
+                 repeatQuestionSound();
+            }
+        }
+
+        // --- KARTU MODE ---
+        function startGame(cat) {
+            currentCategory = database[cat];
+            currentIndex = 0;
+            currentCategory.sort(() => Math.random() - 0.5);
+            
+            setBackground(cat);
+            switchScreen('game-screen');
+            renderCard();
+            setTimeout(speakCurrentWord, 600);
+        }
+
+        function renderCard(animate = true) {
+            const item = currentCategory[currentIndex];
+            const emojiEl = document.getElementById('card-emoji');
+            const textEl = document.getElementById('card-text');
+            const text = currentLang === 'id' ? item.id : item.en;
+
+            if (animate) {
+                emojiEl.style.opacity = 0; textEl.style.opacity = 0; emojiEl.style.transform = "scale(0.5)";
+                setTimeout(() => {
+                    emojiEl.textContent = item.e; textEl.textContent = text;
+                    emojiEl.style.opacity = 1; emojiEl.style.transform = "scale(1)"; textEl.style.opacity = 1;
+                    emojiEl.classList.remove('emoji-bounce'); void emojiEl.offsetWidth; emojiEl.classList.add('emoji-bounce');
+                }, 150);
+            } else {
+                textEl.textContent = text;
+            }
+        }
+
+        function nextCard() { currentIndex = (currentIndex + 1) % currentCategory.length; renderCard(); speakCurrentWord(); }
+        function prevCard() { currentIndex = (currentIndex - 1 + currentCategory.length) % currentCategory.length; renderCard(); speakCurrentWord(); }
+        function speakCurrentWord() { speak(currentLang === 'id' ? currentCategory[currentIndex].id : currentCategory[currentIndex].en); }
+
+        // --- KUIS MODE ---
+        function startQuiz() {
+            score = 0;
+            totalQuestions = 0;
+            updateScoreUI();
+            setBackground('quiz');
+            
+            document.getElementById('score-badge').classList.remove('hidden');
+            document.getElementById('score-badge').classList.add('flex');
+            document.getElementById('header-spacer').classList.add('hidden');
+            
+            switchScreen('quiz-screen');
+            generateQuiz();
+        }
+
+        function updateScoreUI() {
+            document.getElementById('score-count').textContent = score;
+        }
+
+        function generateQuiz() {
+            totalQuestions++;
+            // Update progress bar simulation
+            const progress = Math.min((score / 10) * 100, 100); // Example goal 10 stars
+            document.getElementById('quiz-progress').style.width = `${progress}%`;
+
+            quizTarget = allItems[Math.floor(Math.random() * allItems.length)];
+            let options = [quizTarget];
+            while (options.length < 4) {
+                const r = allItems[Math.floor(Math.random() * allItems.length)];
+                if (!options.includes(r)) options.push(r);
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            const mode = Math.random() > 0.5 ? 0 : 1; // 0: Text->Img, 1: Img->Text
+            const targetName = currentLang === 'id' ? quizTarget.id : quizTarget.en;
+            const qContent = document.getElementById('quiz-question-content');
+            const optContainer = document.getElementById('quiz-options');
+            qContent.innerHTML = ''; optContainer.innerHTML = '';
+
+            // Pertanyaan
+            if (mode === 0) {
+                qContent.innerHTML = `<div class="text-4xl font-lucu text-slate-700 mb-2 animate-pulse px-2">${targetName}</div>`;
+                setTimeout(() => speak(currentLang === 'id' ? `Yang mana ${targetName}?` : `Which one is ${targetName}?`), 500);
+            } else {
+                qContent.innerHTML = `<div class="text-8xl leading-none filter drop-shadow-lg">${quizTarget.e}</div>`;
+                setTimeout(() => speak(currentLang === 'id' ? "Apa nama ini?" : "What is this?"), 500);
+            }
+
+            // Pilihan Jawaban
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "btn-press bg-white rounded-2xl shadow-[0_4px_0_rgb(203,213,225)] border-2 border-slate-200 flex items-center justify-center active:shadow-none active:translate-y-1 transition-all";
+                
+                if (mode === 0) { // Jawaban Gambar
+                    btn.innerHTML = `<span class="text-6xl filter drop-shadow-sm">${opt.e}</span>`;
+                    btn.classList.add('h-32');
+                } else { // Jawaban Teks
+                    const name = currentLang === 'id' ? opt.id : opt.en;
+                    btn.innerHTML = `<span class="text-xl font-bold text-slate-600 font-lucu px-1 leading-tight">${name}</span>`;
+                    btn.classList.add('h-20');
+                }
+                
+                btn.onclick = () => checkAnswer(opt, btn);
+                optContainer.appendChild(btn);
+            });
+        }
+
+        function repeatQuestionSound() {
+             const targetName = currentLang === 'id' ? quizTarget.id : quizTarget.en;
+             const isTextMode = document.getElementById('quiz-question-content').innerHTML.includes('font-lucu');
+             if (isTextMode) speak(currentLang === 'id' ? `Yang mana ${targetName}?` : `Which one is ${targetName}?`);
+             else speak(currentLang === 'id' ? "Apa nama ini?" : "What is this?");
+        }
+
+        function checkAnswer(selected, btn) {
+            if (selected === quizTarget) {
+                // BENAR
+                score++;
+                updateScoreUI();
+                btn.classList.add('correct-anim');
+                
+                // Efek Hore
+                confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                speak(currentLang === 'id' ? "Hore! Benar!" : "Yay! Correct!", 1.3);
+                
+                setTimeout(generateQuiz, 1500);
+            } else {
+                // SALAH
+                btn.classList.add('wrong-anim');
+                speak(currentLang === 'id' ? "Ups! Coba lagi." : "Oops! Try again.", 0.8);
+                setTimeout(() => btn.classList.remove('wrong-anim'), 500);
+            }
+        }
+
+        function switchScreen(id) {
+            ['menu-screen', 'game-screen', 'quiz-screen'].forEach(s => {
+                document.getElementById(s).classList.add('hidden');
+                document.getElementById(s).classList.remove('flex');
+            });
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            if(id !== 'menu-screen') el.classList.add('flex');
+        }
+
+        function backToMenu() {
+            setBackground('menu');
+            switchScreen('menu-screen');
+            document.getElementById('score-badge').classList.add('hidden');
+            document.getElementById('score-badge').classList.remove('flex');
+            document.getElementById('header-spacer').classList.remove('hidden');
+            synth.cancel();
+        }
+    </script>
+</body>
+</html>
